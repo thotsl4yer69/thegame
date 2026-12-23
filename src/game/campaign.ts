@@ -140,10 +140,32 @@ function requirementValue(state:CampaignState,stat:RouteOption['requires'] exten
 export class CampaignDirector{
   state:CampaignState=fresh();
   constructor(private root:HTMLElement){this.read()}
-  private read(){const saved=readJson<Partial<CampaignState>>(KEY,{});this.state={...fresh(),...saved,chemistry:{...fresh().chemistry,...saved.chemistry},routes:{...fresh().routes,...saved.routes},choices:Array.isArray(saved.choices)?saved.choices.filter(x=>typeof x==='string'):[],sideStories:Array.isArray(saved.sideStories)?saved.sideStories.filter(x=>typeof x==='string'):[]};for(const key of ['night','rizz','heat','debt','thot'] as const){const value=this.state[key];if(typeof value!=='number'||!Number.isFinite(value))this.state[key]=fresh()[key]}}
+  private read(){
+    const raw=readJson<unknown>(KEY,{});
+    const saved=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
+    const base=fresh();
+    const number=(key:keyof Pick<CampaignState,'night'|'rizz'|'heat'|'debt'|'thot'>,fallback:number,min=0,max=100)=>{
+      const value=saved[key];
+      return typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
+    };
+    const chemistryRaw=saved.chemistry&&typeof saved.chemistry==='object'&&!Array.isArray(saved.chemistry)?saved.chemistry as Record<string,unknown>:{};
+    const routesRaw=saved.routes&&typeof saved.routes==='object'&&!Array.isArray(saved.routes)?saved.routes as Record<string,unknown>:{};
+    this.state={
+      night:Math.max(1,Math.floor(number('night',base.night,1,Number.MAX_SAFE_INTEGER))),
+      rizz:number('rizz',base.rizz),heat:number('heat',base.heat),debt:number('debt',base.debt,0,1000000),thot:number('thot',base.thot),
+      chemistry:{
+        roxi:typeof chemistryRaw.roxi==='number'&&Number.isFinite(chemistryRaw.roxi)?clamp(chemistryRaw.roxi,-100,100):0,
+        viper:typeof chemistryRaw.viper==='number'&&Number.isFinite(chemistryRaw.viper)?clamp(chemistryRaw.viper,-100,100):0,
+        bianca:typeof chemistryRaw.bianca==='number'&&Number.isFinite(chemistryRaw.bianca)?clamp(chemistryRaw.bianca,-100,100):0
+      },
+      routes:Object.fromEntries(Object.entries(routesRaw).filter((entry):entry is [string,string]=>typeof entry[1]==='string')),
+      choices:Array.isArray(saved.choices)?saved.choices.filter((value):value is string=>typeof value==='string'):[],
+      sideStories:Array.isArray(saved.sideStories)?saved.sideStories.filter((value):value is string=>typeof value==='string'):[]
+    };
+  }
   private save(){writeJson(KEY,this.state)}
   newNight(){const previous=readNumber('ts69-night-count')+1;writeNumber('ts69-night-count',previous);this.state=fresh();this.state.night=previous;this.save()}
-  private stat(stat:string){if(stat==='roxi'||stat==='viper'||stat==='bianca')return this.state.chemistry[stat];return (this.state as any)[stat]??0}
+  private stat(stat:RouteOption['requires'] extends infer R ? R extends {stat:infer S} ? S : never : never):number {if(stat==='roxi'||stat==='viper'||stat==='bianca')return this.state.chemistry[stat];if(stat==='rizz'||stat==='heat'||stat==='debt')return this.state[stat];return 0}
   private allowed(route:RouteOption){if(!route.requires)return true;const value=this.stat(route.requires.stat);return (route.requires.min==null||value>=route.requires.min)&&(route.requires.max==null||value<=route.requires.max)}
   private statsHtml(){return `<div class="campaign-stats"><span><b>RIZZ</b><i>${this.state.rizz}</i></span><span><b>HEAT</b><i>${this.state.heat}</i></span><span><b>DEBT</b><i>$${this.state.debt}</i></span><span><b>THOT-O-METER</b><i>${this.state.thot}%</i></span><span class="chem"><b>CHEMISTRY</b><i>R ${this.state.chemistry.roxi} • V ${this.state.chemistry.viper} • B ${this.state.chemistry.bianca}</i></span></div>`}
   recordPerformance({score,kills,damage}:{score:number;kills:number;damage:number}){this.state.heat=clamp(this.state.heat+Math.min(10,Math.floor(kills/2)));this.state.thot=clamp(this.state.thot+Math.min(10,Math.floor(score/2500)));if(damage<18)this.state.rizz=clamp(this.state.rizz+4);this.save()}
