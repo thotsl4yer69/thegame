@@ -165,7 +165,7 @@ export class CampaignDirector{
   }
   private save(){writeJson(KEY,this.state)}
   newNight(){const previous=readNumber('ts69-night-count')+1;writeNumber('ts69-night-count',previous);this.state=fresh();this.state.night=previous;this.save()}
-  private stat(stat:RouteOption['requires'] extends infer R ? R extends {stat:infer S} ? S : never : never):number {if(stat==='roxi'||stat==='viper'||stat==='bianca')return this.state.chemistry[stat];if(stat==='rizz'||stat==='heat'||stat==='debt')return this.state[stat];return 0}
+  private stat(stat:'rizz'|'heat'|'debt'|'roxi'|'viper'|'bianca'):number {if(stat==='roxi'||stat==='viper'||stat==='bianca')return this.state.chemistry[stat];if(stat==='rizz'||stat==='heat'||stat==='debt')return this.state[stat];return 0}
   private allowed(route:RouteOption){if(!route.requires)return true;const value=this.stat(route.requires.stat);return (route.requires.min==null||value>=route.requires.min)&&(route.requires.max==null||value<=route.requires.max)}
   private statsHtml(){return `<div class="campaign-stats"><span><b>RIZZ</b><i>${this.state.rizz}</i></span><span><b>HEAT</b><i>${this.state.heat}</i></span><span><b>DEBT</b><i>$${this.state.debt}</i></span><span><b>THOT-O-METER</b><i>${this.state.thot}%</i></span><span class="chem"><b>CHEMISTRY</b><i>R ${this.state.chemistry.roxi} • V ${this.state.chemistry.viper} • B ${this.state.chemistry.bianca}</i></span></div>`}
   recordPerformance({score,kills,damage}:{score:number;kills:number;damage:number}){this.state.heat=clamp(this.state.heat+Math.min(10,Math.floor(kills/2)));this.state.thot=clamp(this.state.thot+Math.min(10,Math.floor(score/2500)));if(damage<18)this.state.rizz=clamp(this.state.rizz+4);this.save()}
