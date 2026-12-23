@@ -48,6 +48,22 @@ export class CombatFeedback {
     }
   }
 
+
+  attackWarning(x:number,y:number,duration:number,color:number,scale=1):void {
+    const warning=this.scene.add.ellipse(x,y,150*scale,18*scale,color,.18)
+      .setStrokeStyle(3,color,.95)
+      .setDepth(2);
+    this.scene.tweens.add({
+      targets:warning,
+      scaleX:.55,
+      alpha:.8,
+      duration:Math.max(80,duration),
+      yoyo:true,
+      ease:'Sine.easeInOut',
+      onComplete:()=>warning.destroy()
+    });
+  }
+
   /** Briefly slows the physics simulation on confirmed hits. */
   hitStop(durationMs:number):void {
     const now=this.scene.time.now;
