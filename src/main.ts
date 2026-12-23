@@ -1,3 +1,4 @@
+import {readText,writeText} from './platform/storage';
 import Phaser from 'phaser';
 import '@fontsource/black-ops-one/latin-400.css';
 import '@fontsource/oswald/latin-400.css';
@@ -69,13 +70,13 @@ function pulseClass(el:HTMLElement,name:string,duration:number){
 }
 function vibrate(pattern:number|number[]){try{navigator.vibrate?.(pattern)}catch{}}
 
-let difficulty=localStorage.getItem('ts69-difficulty')||'cooked';
+let difficulty=readText('ts69-difficulty','cooked');
 if(!(difficulty in DIFFICULTY_COPY))difficulty='cooked';
 scene.setDifficulty(difficulty);
 function selectDifficulty(key:string){
   if(!(key in DIFFICULTY_COPY))return;
   difficulty=key;
-  localStorage.setItem('ts69-difficulty',difficulty);
+  writeText('ts69-difficulty',difficulty);
   scene.setDifficulty(difficulty);
   document.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach(button=>button.classList.toggle('active',button.dataset.diff===difficulty));
   q('#difficulty-copy').textContent=DIFFICULTY_COPY[difficulty];
