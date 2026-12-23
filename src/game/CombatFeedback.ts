@@ -9,12 +9,24 @@ export class CombatFeedback {
 
   constructor(private readonly scene:Phaser.Scene) {}
 
+  private prefersReducedMotion():boolean {
+    return typeof window!=='undefined'
+      && typeof window.matchMedia==='function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   impact(x:number,y:number,boss=false):void {
     const tint=boss?0xffd229:0xffffff;
     const radius=boss?24:15;
     const ring=this.scene.add.circle(x,y,radius,0xff269c,.24)
       .setStrokeStyle(boss?5:3,tint,.98)
       .setDepth(15);
+
+    if(this.prefersReducedMotion()){
+      this.scene.time.delayedCall(90,()=>ring.destroy());
+      return;
+    }
+
     this.scene.tweens.add({
       targets:ring,
       scaleX:boss?2.8:2.2,
@@ -48,11 +60,16 @@ export class CombatFeedback {
     }
   }
 
-
   attackWarning(x:number,y:number,duration:number,color:number,scale=1):void {
     const warning=this.scene.add.ellipse(x,y,150*scale,18*scale,color,.18)
       .setStrokeStyle(3,color,.95)
       .setDepth(2);
+
+    if(this.prefersReducedMotion()){
+      this.scene.time.delayedCall(Math.max(80,duration),()=>warning.destroy());
+      return;
+    }
+
     this.scene.tweens.add({
       targets:warning,
       scaleX:.55,
@@ -66,6 +83,7 @@ export class CombatFeedback {
 
   /** Briefly slows the physics simulation on confirmed hits. */
   hitStop(durationMs:number):void {
+    if(this.prefersReducedMotion())return;
     const now=this.scene.time.now;
     if(now<this.nextHitStopAt)return;
     this.nextHitStopAt=now+70;
