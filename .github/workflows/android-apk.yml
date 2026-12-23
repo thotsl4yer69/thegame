@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, android-playable-20260916]
+    branches: [main, android-playable-20260916, revamp/next-gen-foundation]
     tags: ['v*']
   pull_request:
     branches: [main]
