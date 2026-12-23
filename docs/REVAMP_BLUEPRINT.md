@@ -140,3 +140,16 @@ The visual overhaul must be materially more ambitious than the current presentat
 - Animation communicates anticipation, impact, and recovery clearly without obscuring gameplay.
 - Asset loading, texture memory, and frame pacing remain within measured Android device budgets.
 
+
+
+## Implementation progress — combat readability milestone
+
+The first gameplay-facing implementation has started on the revamp branch:
+
+- Added a dedicated `CombatFeedback` presentation module, separating short-lived combat effects from enemy health and combat-state rules.
+- Replaced the previous hit-stop speed-up with a brief physics slowdown on confirmed hits.
+- Added layered impact rings and directional slash fragments, with stronger boss-hit feedback.
+- Added ground-level warning telegraphs before ranged, heavy and close-range enemy attacks. Boss wind-ups receive larger, higher-contrast warnings.
+- Kept these effects procedural and lightweight so they do not require additional large textures or increase the asset download footprint.
+
+This is a combat-feel/readability improvement, not the final art overhaul. Character redraws, environment replacement, animation upgrades and Android device profiling remain separate deliverables and must be verified in-game.
