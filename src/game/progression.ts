@@ -1,3 +1,5 @@
+import {readJson,readNumber,readStringList,writeJson,writeNumber,writeText} from '../platform/storage';
+
 export type RunStats={runs:number;clears:number;totalKills:number;totalDamage:number;bestScore:number;fastestClear:number};
 
 const STATS_KEY='ts69-stats';
@@ -8,36 +10,42 @@ const GALLERY_KEY='ts69-gallery';
 
 const emptyStats=():RunStats=>({runs:0,clears:0,totalKills:0,totalDamage:0,bestScore:0,fastestClear:0});
 
-function readJson<T>(key:string,fallback:T):T{
-  try{return {...fallback,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{return fallback}
+function readStatsRecord():RunStats {
+  const saved=readJson<Partial<RunStats>>(STATS_KEY,{});
+  const fallback=emptyStats();
+  return {
+    runs:finiteNonNegative(saved.runs,fallback.runs),
+    clears:finiteNonNegative(saved.clears,fallback.clears),
+    totalKills:finiteNonNegative(saved.totalKills,fallback.totalKills),
+    totalDamage:finiteNonNegative(saved.totalDamage,fallback.totalDamage),
+    bestScore:finiteNonNegative(saved.bestScore,fallback.bestScore),
+    fastestClear:finiteNonNegative(saved.fastestClear,fallback.fastestClear)
+  };
 }
 
-function readList(key:string):string[]{
-  try{
-    const value=JSON.parse(localStorage.getItem(key)||'[]');
-    return Array.isArray(value)?value.filter(item=>typeof item==='string'):[];
-  }catch{return []}
+function finiteNonNegative(value:unknown,fallback:number):number {
+  return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:fallback;
 }
 
 function unlockListItem(key:string,id:string){
-  const saved=readList(key);
+  const saved=readStringList(key);
   if(saved.includes(id))return false;
   saved.push(id);
-  localStorage.setItem(key,JSON.stringify(saved));
+  writeJson(key,saved);
   return true;
 }
 
-export function readStats():RunStats{return readJson(STATS_KEY,emptyStats())}
+export function readStats():RunStats{return readStatsRecord()}
 
 export function recordRun({score,kills,damage,cleared,seconds=0}:{score:number;kills:number;damage:number;cleared:boolean;seconds?:number}){
-  const stats=readStats();
+  const stats=readStatsRecord();
   stats.runs++;
   stats.clears+=cleared?1:0;
-  stats.totalKills+=kills;
-  stats.totalDamage+=Math.round(damage);
-  stats.bestScore=Math.max(stats.bestScore,score);
+  stats.totalKills+=Math.max(0,Math.floor(kills));
+  stats.totalDamage+=Math.max(0,Math.round(damage));
+  stats.bestScore=Math.max(stats.bestScore,Math.max(0,score));
   if(cleared&&seconds>0)stats.fastestClear=stats.fastestClear?Math.min(stats.fastestClear,seconds):seconds;
-  localStorage.setItem(STATS_KEY,JSON.stringify(stats));
+  writeJson(STATS_KEY,stats);
   return stats;
 }
 
@@ -50,15 +58,15 @@ export function rankRun(score:number,cleared:boolean){
 }
 
 export function formatTime(seconds:number){return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}
-export function bestScore(){return Math.max(Number(localStorage.getItem(BEST_KEY)||0),readStats().bestScore)}
-export function achievementCount(){return readList(ACHIEVEMENTS_KEY).length}
+export function bestScore(){return Math.max(readNumber(BEST_KEY),readStatsRecord().bestScore)}
+export function achievementCount(){return readStringList(ACHIEVEMENTS_KEY).length}
 export function unlockAchievement(id:string){return unlockListItem(ACHIEVEMENTS_KEY,id)}
 export function unlockGalleryEntry(id:string){return unlockListItem(GALLERY_KEY,id)}
-export function readGallery(){return readList(GALLERY_KEY)}
+export function readGallery(){return readStringList(GALLERY_KEY)}
 
 export function recordClear(score:number){
-  const best=Math.max(Number(localStorage.getItem(BEST_KEY)||0),score);
-  localStorage.setItem(BEST_KEY,String(best));
-  localStorage.setItem(FINISHED_KEY,'1');
+  const best=Math.max(readNumber(BEST_KEY),Math.max(0,score));
+  writeNumber(BEST_KEY,best);
+  writeText(FINISHED_KEY,'1');
   return best;
 }
