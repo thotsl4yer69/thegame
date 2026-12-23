@@ -152,4 +152,6 @@ The first gameplay-facing implementation has started on the revamp branch:
 - Added ground-level warning telegraphs before ranged, heavy and close-range enemy attacks. Boss wind-ups receive larger, higher-contrast warnings.
 - Kept these effects procedural and lightweight so they do not require additional large textures or increase the asset download footprint.
 
-This is a combat-feel/readability improvement, not the final art overhaul. Character redraws, environment replacement, animation upgrades and Android device profiling remain separate deliverables and must be verified in-game.
+This is a combat-feel/readability improvement and a first pass at richer venue atmosphere, not the final art overhaul. Character redraws, environment replacement, animation upgrades and Android device profiling remain separate deliverables and must be verified in-game.
+
+- Added low-cost procedural neon tubes, canopy lamps, sign backing and reflective floor pools to each venue; looping lighting tweens are explicitly killed during stage cleanup to avoid accumulating effects between acts.
