@@ -1,3 +1,4 @@
+import {readJson,readNumber,writeJson,writeNumber} from '../platform/storage';
 export type CampaignCharacter='roxi'|'viper'|'bianca';
 export type CampaignReward={hp?:number;high?:number;cash?:number;packets?:number};
 export type CampaignEffects={rizz?:number;heat?:number;debt?:number;thot?:number;chemistry?:Partial<Record<CampaignCharacter,number>>};
@@ -139,9 +140,9 @@ function requirementValue(state:CampaignState,stat:RouteOption['requires'] exten
 export class CampaignDirector{
   state:CampaignState=fresh();
   constructor(private root:HTMLElement){this.read()}
-  private read(){try{this.state={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')};this.state.chemistry={...fresh().chemistry,...this.state.chemistry}}catch{this.state=fresh()}}
-  private save(){localStorage.setItem(KEY,JSON.stringify(this.state))}
-  newNight(){const previous=Number(localStorage.getItem('ts69-night-count')||0)+1;localStorage.setItem('ts69-night-count',String(previous));this.state=fresh();this.state.night=previous;this.save()}
+  private read(){const saved=readJson<Partial<CampaignState>>(KEY,{});this.state={...fresh(),...saved,chemistry:{...fresh().chemistry,...saved.chemistry},routes:{...fresh().routes,...saved.routes},choices:Array.isArray(saved.choices)?saved.choices.filter(x=>typeof x==='string'):[],sideStories:Array.isArray(saved.sideStories)?saved.sideStories.filter(x=>typeof x==='string'):[]};for(const key of ['night','rizz','heat','debt','thot'] as const){const value=this.state[key];if(typeof value!=='number'||!Number.isFinite(value))this.state[key]=fresh()[key]}}
+  private save(){writeJson(KEY,this.state)}
+  newNight(){const previous=readNumber('ts69-night-count')+1;writeNumber('ts69-night-count',previous);this.state=fresh();this.state.night=previous;this.save()}
   private stat(stat:string){if(stat==='roxi'||stat==='viper'||stat==='bianca')return this.state.chemistry[stat];return (this.state as any)[stat]??0}
   private allowed(route:RouteOption){if(!route.requires)return true;const value=this.stat(route.requires.stat);return (route.requires.min==null||value>=route.requires.min)&&(route.requires.max==null||value<=route.requires.max)}
   private statsHtml(){return `<div class="campaign-stats"><span><b>RIZZ</b><i>${this.state.rizz}</i></span><span><b>HEAT</b><i>${this.state.heat}</i></span><span><b>DEBT</b><i>$${this.state.debt}</i></span><span><b>THOT-O-METER</b><i>${this.state.thot}%</i></span><span class="chem"><b>CHEMISTRY</b><i>R ${this.state.chemistry.roxi} • V ${this.state.chemistry.viper} • B ${this.state.chemistry.bianca}</i></span></div>`}
